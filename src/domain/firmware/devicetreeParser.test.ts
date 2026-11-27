@@ -23,7 +23,7 @@ const parse = (b: Buffer, limits = {}) =>
     inspectDevicetreeInputSchema.parse({ path: "/board.dtb", ...limits }),
   ).report;
 describe("flattened devicetree", () => {
-  it.each([16, 17])(
+  it.each([16, 17, 18])(
     "decodes v%s with derived facts and unresolved references",
     (version) => {
       const report = devicetreeSchema.parse(
@@ -50,6 +50,33 @@ describe("flattened devicetree", () => {
       ]);
     },
   );
+  it("accepts later FDT versions declaring backwards compatibility with version 17", () => {
+    const report18 = parse(devicetreeFixture(undefined, 18, 16));
+    expect(report18.header).toMatchObject({
+      version: 18,
+      last_comp_version: 16,
+    });
+    expect(report18.header.size_dt_struct).toBeGreaterThan(0);
+
+    const report19 = parse(devicetreeFixture(undefined, 19, 17));
+    expect(report19.header).toMatchObject({
+      version: 19,
+      last_comp_version: 17,
+    });
+  });
+  it("rejects FDT versions that do not declare backwards compatibility with version 17", () => {
+    expect(() => parse(devicetreeFixture(undefined, 18, 18))).toThrow(
+      "FDT version 18 is unsupported",
+    );
+    expect(() => parse(devicetreeFixture(undefined, 15, 15))).toThrow(
+      "FDT version 15 is unsupported",
+    );
+  });
+  it("rejects FDT headers where last_comp_version exceeds version", () => {
+    expect(() => parse(devicetreeFixture(undefined, 17, 18))).toThrow(
+      "Malformed FDT header",
+    );
+  });
   it.each([
     ["truncated header", (b: Buffer) => b.subarray(0, 32)],
     [

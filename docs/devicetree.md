@@ -1,8 +1,9 @@
 # Flattened devicetree inspection
 
 `inspect_devicetree` / `rea inspect-devicetree` reads a local DTB without an
-engine, target execution or external tools. It supports FDT versions 16 and 17;
-other versions return `unsupported_target`. Corrupt recognized blobs return
+engine, target execution or external tools. It supports FDT versions 16, 17, and
+later versions declaring backwards compatibility with version 17; other versions
+return `unsupported_target`. Corrupt recognized blobs return
 `invalid_request`, and exhausted budgets return `resource_constraint` without
 partial success.
 

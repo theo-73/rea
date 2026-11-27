@@ -32,12 +32,18 @@ export const readDevicetreeHeader = (
       "Not a flattened devicetree blob",
     );
   const version = reader.u32(20);
-  if (version !== 16 && version !== 17)
+  const lastCompVersion = reader.u32(24);
+  if (lastCompVersion > version)
+    throw new BinaryFormatFailure(
+      "malformed",
+      "Malformed FDT header or negative block size",
+    );
+  if (version < 16 || lastCompVersion > 17)
     throw new BinaryFormatFailure(
       "unsupported",
-      `FDT version ${version} is unsupported; supported versions are 16 and 17`,
+      `FDT version ${version} is unsupported; supported versions are 16 and 17 or backwards compatible with 17`,
     );
-  const headerBytes = version === 17 ? FDT_MAX_HEADER_BYTES : 36;
+  const headerBytes = version === 16 ? 36 : FDT_MAX_HEADER_BYTES;
   if (bytes.length < headerBytes)
     throw new BinaryFormatFailure("malformed", "Truncated FDT header");
   const header: DevicetreeHeader = {
@@ -47,10 +53,10 @@ export const readDevicetreeHeader = (
     off_dt_strings: reader.u32(12),
     off_mem_rsvmap: reader.u32(16),
     version,
-    last_comp_version: reader.u32(24),
+    last_comp_version: lastCompVersion,
     boot_cpuid_phys: reader.u32(28),
     size_dt_strings: reader.u32(32),
-    size_dt_struct: version === 17 ? reader.u32(36) : null,
+    size_dt_struct: version === 16 ? null : reader.u32(36),
   };
   if (header.totalsize < headerBytes || header.last_comp_version > version)
     throw new BinaryFormatFailure(
